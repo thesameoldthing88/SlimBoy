@@ -84,9 +84,10 @@ class Settings:
 
 class SaveData:
     def __init__(self):
-        self.best_times: dict   = {}   # str(level_index) -> ms
-        self.settings           = Settings()
-        self.dark_unlocked: bool= False
+        self.best_times: dict    = {}   # level_key ("1_1") -> ms
+        self.settings            = Settings()
+        self.dark_unlocked: bool = False
+        self.world2_unlocked: bool = False
 
     def load(self):
         if not os.path.exists(SAVE_PATH):
@@ -94,8 +95,9 @@ class SaveData:
         try:
             with open(SAVE_PATH, "r") as f:
                 d = json.load(f)
-            self.best_times    = d.get("best_times", {})
-            self.dark_unlocked = d.get("dark_unlocked", False)
+            self.best_times       = d.get("best_times", {})
+            self.dark_unlocked    = d.get("dark_unlocked", False)
+            self.world2_unlocked  = d.get("world2_unlocked", False)
             s = d.get("settings", {})
             self.settings.shake  = s.get("shake",  True)
             self.settings.ghosts = s.get("ghosts", True)
@@ -105,8 +107,9 @@ class SaveData:
 
     def save(self):
         d = {
-            "best_times":     self.best_times,
-            "dark_unlocked":  self.dark_unlocked,
+            "best_times":      self.best_times,
+            "dark_unlocked":   self.dark_unlocked,
+            "world2_unlocked": self.world2_unlocked,
             "settings": {
                 "shake":  self.settings.shake,
                 "ghosts": self.settings.ghosts,
@@ -124,297 +127,700 @@ SAVE.load()
 
 
 # ── Level Data ─────────────────────────────────────────────────────────────
+# helper
+def _R(*a): return pygame.Rect(*a)
+
 LEVELS = [
-    # ── Level 1: The Drain ──────────────────────────────────────────────────
+    # ════════════════════════════════════════════════════
+    # WORLD 1 — THE SEWERS
+    # ════════════════════════════════════════════════════
+
+    # W1-1 ── First Flush ────────────────────────────────
     {
-        "name": "The Drain",
-        "dark": False,
+        "name": "First Flush", "world": 1, "number": 1, "dark": False,
         "platforms": [
-            pygame.Rect(0,   568, 800, 32),   # floor
-            pygame.Rect(0,   0,   16,  600),  # left wall
-            pygame.Rect(784, 0,   16,  600),  # right wall
-            pygame.Rect(80,  450, 130, 16),   # step 1
-            pygame.Rect(240, 375, 130, 16),   # step 2
-            pygame.Rect(420, 300, 130, 16),   # step 3
-            pygame.Rect(580, 220, 130, 16),   # step 4
-            pygame.Rect(330, 140, 100, 16),   # near top
-            pygame.Rect(160, 270, 80,  16),   # side platform
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(80,490,120,16), _R(240,430,110,16), _R(390,370,110,16),
+            _R(540,300,110,16), _R(660,230,120,16),
         ],
-        "slime_walls": [
-            pygame.Rect(500, 340, 16, 160),   # vertical slime wall mid-level
-        ],
-        "boost_pads": [
-            {"rect": pygame.Rect(85, 434, 60, 12), "power": 16.0},
-        ],
-        "moving_platforms": [],
-        "saws": [
-            {"pos": (200, 543), "radius": 18, "orbit": None},
-            {"pos": (380, 543), "radius": 18, "orbit": None},
-        ],
-        "lasers": [],
-        "crushers": [],
-        "spikes": [],
-        "wind_zones": [
-            {"rect": pygame.Rect(550, 420, 120, 120), "force": (-0.8, 0.0)},
-        ],
-        "goal": (700, 80),
-        "start": (40, 520),
+        "slime_walls":[], "boost_pads":[{"rect":_R(85,474,60,12),"power":16.0}],
+        "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(320,555),"radius":18,"orbit":None},{"pos":(470,555),"radius":18,"orbit":None}],
+        "lasers":[], "crushers":[], "spikes":[], "wind_zones":[],
+        "orbs":[(170,460),(450,340),(680,200)],
+        "goal":(720,198), "start":(40,520),
     },
-    # ── Level 2: The Pipes ──────────────────────────────────────────────────
+
+    # W1-2 ── The Climb ──────────────────────────────────
     {
-        "name": "The Pipes",
-        "dark": False,
+        "name": "The Climb", "world": 1, "number": 2, "dark": False,
         "platforms": [
-            pygame.Rect(0,   568, 800, 32),
-            pygame.Rect(0,   0,   16,  600),
-            pygame.Rect(784, 0,   16,  600),
-            pygame.Rect(0,   0,  800,  16),   # ceiling
-            pygame.Rect(60,  480, 100, 16),
-            pygame.Rect(240, 420, 16,  160),  # left pipe wall
-            pygame.Rect(360, 420, 16,  160),  # right pipe wall
-            pygame.Rect(450, 350, 120, 16),
-            pygame.Rect(600, 270, 100, 16),
-            pygame.Rect(200, 220, 120, 16),
-            pygame.Rect(360, 140, 100, 16),
-            pygame.Rect(530, 90,  120, 16),
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(50,490,110,16), _R(640,490,110,16),
+            _R(50,410,110,16), _R(640,410,110,16),
+            _R(50,330,110,16), _R(640,330,110,16),
+            _R(50,250,110,16), _R(640,250,110,16),
+            _R(50,170,110,16), _R(640,170,110,16),
+            _R(300,100,200,16),
         ],
-        "slime_walls": [
-            pygame.Rect(240, 260, 16, 160),
-            pygame.Rect(360, 260, 16, 160),
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[
+            {"pos":(160,480),"radius":16,"orbit":None},
+            {"pos":(750,480),"radius":16,"orbit":None},
+            {"pos":(160,320),"radius":16,"orbit":None},
+            {"pos":(750,400),"radius":16,"orbit":None},
         ],
-        "boost_pads": [],
-        "moving_platforms": [
-            {"rect": pygame.Rect(430, 470, 90, 14), "waypoints": [(430,470),(560,470)], "speed": 2.2},
-            {"rect": pygame.Rect(150, 310, 90, 14), "waypoints": [(150,310),(310,310)], "speed": 1.8},
-            {"rect": pygame.Rect(450, 195, 80, 14), "waypoints": [(450,195),(550,195)], "speed": 2.5},
-        ],
-        "saws": [
-            {"pos": (120, 543), "radius": 18, "orbit": None},
-            {"pos": (310, 543), "radius": 18, "orbit": None},
-            {"pos": (520, 400), "radius": 18, "orbit": None},
-        ],
-        "lasers": [
-            {"p1": (400, 350), "p2": (400, 200), "on_time": 80, "off_time": 50},
-            {"p1": (200, 220), "p2": (340, 220), "on_time": 60, "off_time": 60},
-            {"p1": (530, 90),  "p2": (650, 90),  "on_time": 70, "off_time": 45},
-        ],
-        "crushers": [
-            {"rect": pygame.Rect(600, 180, 80, 20), "travel": 80, "period": 130},
-        ],
-        "spikes": [],
-        "wind_zones": [],
-        "goal": (680, 58),
-        "start": (40, 520),
+        "lasers":[{"p1":(160,250),"p2":(640,250),"on_time":60,"off_time":60}],
+        "crushers":[], "spikes":[], "wind_zones":[],
+        "orbs":[(640,220),(50,220),(400,70)],
+        "goal":(400,68), "start":(40,520),
     },
-    # ── Level 3: The Vat ────────────────────────────────────────────────────
+
+    # W1-3 ── Sticky Business ────────────────────────────
     {
-        "name": "The Vat",
-        "dark": False,
+        "name": "Sticky Business", "world": 1, "number": 3, "dark": False,
         "platforms": [
-            pygame.Rect(0,   568, 800, 32),
-            pygame.Rect(0,   0,   16,  600),
-            pygame.Rect(784, 0,   16,  600),
-            pygame.Rect(0,   0,  800,  16),
-            pygame.Rect(80,  490, 100, 16),
-            pygame.Rect(250, 430, 80,  16),
-            # Blob gap: ceiling 408, floor 428 => 20px gap
-            pygame.Rect(380, 408, 80,  14),  # low ceiling
-            pygame.Rect(380, 428, 80,  14),  # floor of gap (they jump over it anyway)
-            pygame.Rect(500, 380, 90,  16),
-            pygame.Rect(620, 310, 100, 16),
-            pygame.Rect(450, 230, 80,  16),
-            pygame.Rect(280, 160, 80,  16),
-            pygame.Rect(120, 90,  80,  16),
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(60,480,120,16), _R(100,320,100,16),
+            _R(580,480,120,16), _R(600,320,100,16),
+            _R(280,160,240,16),
         ],
-        "slime_walls": [
-            pygame.Rect(200, 90,  16, 300),  # long vertical climb
-            pygame.Rect(680, 100, 16, 280),
-        ],
-        "boost_pads": [
-            {"rect": pygame.Rect(85, 474, 60, 12), "power": 15.0},
-        ],
-        "moving_platforms": [
-            {"rect": pygame.Rect(320, 280, 80, 14), "waypoints": [(320,280),(460,280)], "speed": 2.0},
-        ],
-        "saws": [
-            {"pos": (400, 540), "radius": 20,
-             "orbit": {"cx": 400, "cy": 540, "r": 80, "speed": 0.03}},
-            {"pos": (600, 400), "radius": 20,
-             "orbit": {"cx": 620, "cy": 370, "r": 60, "speed": -0.035}},
-            {"pos": (350, 200), "radius": 18,
-             "orbit": {"cx": 370, "cy": 210, "r": 55, "speed": 0.04}},
-        ],
-        "lasers": [
-            {"p1": (500, 380), "p2": (620, 380), "on_time": 60, "off_time": 50},
-            {"p1": (280, 160), "p2": (400, 160), "on_time": 55, "off_time": 55},
-        ],
-        "crushers": [
-            {"rect": pygame.Rect(450, 220, 70, 20), "travel": 60, "period": 110},
-            {"rect": pygame.Rect(620, 300, 70, 20), "travel": 70, "period": 120},
-        ],
-        "spikes": [
-            {"rect": pygame.Rect(250, 414, 80, 14), "dir": "down"},  # ceiling spikes in blob section
-            {"rect": pygame.Rect(550, 554, 60, 14), "dir": "up"},
-        ],
-        "wind_zones": [
-            {"rect": pygame.Rect(0,   200, 200, 300), "force": (0.0, -0.5)},
-            {"rect": pygame.Rect(600, 100, 180, 280), "force": (-0.6, 0.0)},
-        ],
-        "goal": (160, 58),
-        "start": (40, 520),
+        "slime_walls":[_R(196,300,16,220), _R(596,300,16,220)],
+        "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(350,540),"radius":20,"orbit":None},{"pos":(420,400),"radius":18,"orbit":None}],
+        "lasers":[], "crushers":[],
+        "spikes":[{"rect":_R(280,146,240,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(100,290),(600,290),(400,130)],
+        "goal":(400,128), "start":(40,520),
     },
-    # ── Dark World 1: Dark Drain ─────────────────────────────────────────────
+
+    # W1-4 ── Spinning Danger ────────────────────────────
     {
-        "name": "Dark Drain",
-        "dark": True,
+        "name": "Spinning Danger", "world": 1, "number": 4, "dark": False,
         "platforms": [
-            pygame.Rect(0,   568, 800, 32),
-            pygame.Rect(0,   0,   16,  600),
-            pygame.Rect(784, 0,   16,  600),
-            pygame.Rect(80,  450, 130, 16),
-            pygame.Rect(240, 375, 130, 16),
-            pygame.Rect(420, 300, 130, 16),
-            pygame.Rect(580, 220, 130, 16),
-            pygame.Rect(330, 140, 100, 16),
-            pygame.Rect(160, 270, 80,  16),
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(60,500,160,16), _R(580,500,160,16),
+            _R(200,400,100,16), _R(500,400,100,16),
+            _R(320,300,160,16), _R(300,180,200,16),
         ],
-        "slime_walls": [
-            pygame.Rect(500, 340, 16, 160),
+        "slime_walls":[], "boost_pads":[{"rect":_R(60,484,80,12),"power":15.0}],
+        "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[
+            {"pos":(250,540),"radius":20,"orbit":None},
+            {"pos":(430,540),"radius":20,"orbit":None},
+            {"pos":(570,540),"radius":18,"orbit":None},
+            {"pos":(300,460),"radius":18,"orbit":None},
+            {"pos":(490,390),"radius":16,"orbit":{"cx":490,"cy":390,"r":55,"speed":0.04}},
         ],
-        "boost_pads": [
-            {"rect": pygame.Rect(85, 434, 60, 12), "power": 16.0},
-        ],
-        "moving_platforms": [],
-        "saws": [
-            {"pos": (200, 543), "radius": 20, "orbit": None},
-            {"pos": (380, 543), "radius": 20, "orbit": None},
-            {"pos": (300, 440), "radius": 16, "orbit": None},
-            {"pos": (460, 360), "radius": 16, "orbit": None},
-        ],
-        "lasers": [
-            {"p1": (80,  450), "p2": (210, 450), "on_time": 50, "off_time": 30},
-        ],
-        "crushers": [],
-        "spikes": [
-            {"rect": pygame.Rect(245, 361, 120, 14), "dir": "up"},
-            {"rect": pygame.Rect(585, 206, 120, 14), "dir": "up"},
-        ],
-        "wind_zones": [
-            {"rect": pygame.Rect(550, 420, 120, 120), "force": (-1.2, 0.0)},
-        ],
-        "goal": (700, 80),
-        "start": (40, 520),
+        "lasers":[], "crushers":[], "spikes":[], "wind_zones":[],
+        "orbs":[(200,370),(500,370),(395,150)],
+        "goal":(395,148), "start":(40,520),
     },
-    # ── Dark World 2: Dark Pipes ─────────────────────────────────────────────
+
+    # W1-5 ── The Conveyor ───────────────────────────────
     {
-        "name": "Dark Pipes",
-        "dark": True,
+        "name": "The Conveyor", "world": 1, "number": 5, "dark": False,
         "platforms": [
-            pygame.Rect(0,   568, 800, 32),
-            pygame.Rect(0,   0,   16,  600),
-            pygame.Rect(784, 0,   16,  600),
-            pygame.Rect(0,   0,  800,  16),
-            pygame.Rect(60,  480, 100, 16),
-            pygame.Rect(240, 420, 16,  160),
-            pygame.Rect(360, 420, 16,  160),
-            pygame.Rect(450, 350, 120, 16),
-            pygame.Rect(600, 270, 100, 16),
-            pygame.Rect(200, 220, 120, 16),
-            pygame.Rect(360, 140, 100, 16),
-            pygame.Rect(530, 90,  120, 16),
+            _R(0,568,150,32), _R(650,568,150,32),
+            _R(0,0,16,600), _R(784,0,16,600),
+            _R(650,440,130,16),
         ],
-        "slime_walls": [
-            pygame.Rect(240, 260, 16, 160),
-            pygame.Rect(360, 260, 16, 160),
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(150,510,90,14),"waypoints":[(150,510),(340,510)],"speed":2.5},
+            {"rect":_R(380,480,90,14),"waypoints":[(380,460),(380,520)],"speed":2.0},
+            {"rect":_R(490,510,90,14),"waypoints":[(490,510),(640,510)],"speed":3.0},
         ],
-        "boost_pads": [],
-        "moving_platforms": [
-            {"rect": pygame.Rect(430, 470, 90, 14), "waypoints": [(430,470),(560,470)], "speed": 3.5},
-            {"rect": pygame.Rect(150, 310, 90, 14), "waypoints": [(150,310),(310,310)], "speed": 3.0},
-            {"rect": pygame.Rect(450, 195, 80, 14), "waypoints": [(450,195),(550,195)], "speed": 3.8},
-        ],
-        "saws": [
-            {"pos": (120, 543), "radius": 20, "orbit": None},
-            {"pos": (310, 543), "radius": 20, "orbit": None},
-            {"pos": (520, 400), "radius": 20, "orbit": None},
-            {"pos": (420, 310), "radius": 16, "orbit": None},
-        ],
-        "lasers": [
-            {"p1": (400, 350), "p2": (400, 200), "on_time": 55, "off_time": 30},
-            {"p1": (200, 220), "p2": (340, 220), "on_time": 45, "off_time": 30},
-            {"p1": (530, 90),  "p2": (650, 90),  "on_time": 50, "off_time": 25},
-        ],
-        "crushers": [
-            {"rect": pygame.Rect(600, 180, 80, 20), "travel": 80, "period": 90},
-        ],
-        "spikes": [
-            {"rect": pygame.Rect(455, 336, 110, 14), "dir": "up"},
-            {"rect": pygame.Rect(605, 256, 90,  14), "dir": "up"},
-        ],
-        "wind_zones": [],
-        "goal": (680, 58),
-        "start": (40, 520),
+        "acid_pools":[_R(150,542,500,26)], "moving_spikes":[],
+        "saws":[{"pos":(400,460),"radius":18,"orbit":None}],
+        "lasers":[], "crushers":[],
+        "spikes":[{"rect":_R(650,426,130,14),"dir":"up"}],
+        "wind_zones":[],
+        "orbs":[(200,495),(450,465),(700,400)],
+        "goal":(715,530), "start":(40,520),
     },
-    # ── Dark World 3: Dark Vat ──────────────────────────────────────────────
+
+    # W1-6 ── Laser Tag ──────────────────────────────────
     {
-        "name": "Dark Vat",
-        "dark": True,
+        "name": "Laser Tag", "world": 1, "number": 6, "dark": False,
         "platforms": [
-            pygame.Rect(0,   568, 800, 32),
-            pygame.Rect(0,   0,   16,  600),
-            pygame.Rect(784, 0,   16,  600),
-            pygame.Rect(0,   0,  800,  16),
-            pygame.Rect(80,  490, 100, 16),
-            pygame.Rect(250, 430, 80,  16),
-            pygame.Rect(380, 408, 80,  14),
-            pygame.Rect(380, 428, 80,  14),
-            pygame.Rect(500, 380, 90,  16),
-            pygame.Rect(620, 310, 100, 16),
-            pygame.Rect(450, 230, 80,  16),
-            pygame.Rect(280, 160, 80,  16),
-            pygame.Rect(120, 90,  80,  16),
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(80,460,120,16), _R(280,360,110,16), _R(460,460,110,16),
+            _R(600,300,160,16), _R(280,160,200,16),
         ],
-        "slime_walls": [
-            pygame.Rect(200, 90,  16, 300),
-            pygame.Rect(680, 100, 16, 280),
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(370,350),"radius":18,"orbit":None}],
+        "lasers":[
+            {"p1":(16,510),"p2":(350,510),"on_time":70,"off_time":55},
+            {"p1":(390,410),"p2":(390,200),"on_time":55,"off_time":70},
+            {"p1":(480,300),"p2":(770,300),"on_time":65,"off_time":50},
         ],
-        "boost_pads": [
-            {"rect": pygame.Rect(85, 474, 60, 12), "power": 15.0},
+        "crushers":[], "spikes":[{"rect":_R(600,286,160,14),"dir":"down"}], "wind_zones":[],
+        "orbs":[(100,430),(460,430),(300,130)],
+        "goal":(380,128), "start":(40,520),
+    },
+
+    # W1-7 ── Press F ────────────────────────────────────
+    {
+        "name": "Press F", "world": 1, "number": 7, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(60,500,100,16), _R(220,430,100,16),
+            _R(380,360,100,16), _R(540,290,100,16), _R(660,220,120,16),
         ],
-        "moving_platforms": [
-            {"rect": pygame.Rect(320, 280, 80, 14), "waypoints": [(320,280),(460,280)], "speed": 3.2},
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(340,540),"radius":18,"orbit":None},{"pos":(500,540),"radius":18,"orbit":None}],
+        "lasers":[],
+        "crushers":[
+            {"rect":_R(180,30,80,28),"travel":380,"period":180},
+            {"rect":_R(360,30,80,28),"travel":330,"period":220},
+            {"rect":_R(540,30,80,28),"travel":280,"period":160},
         ],
-        "saws": [
-            {"pos": (400, 540), "radius": 22,
-             "orbit": {"cx": 400, "cy": 540, "r": 90, "speed": 0.045}},
-            {"pos": (600, 400), "radius": 22,
-             "orbit": {"cx": 620, "cy": 370, "r": 70, "speed": -0.05}},
-            {"pos": (350, 200), "radius": 20,
-             "orbit": {"cx": 370, "cy": 210, "r": 60, "speed": 0.055}},
-            {"pos": (200, 300), "radius": 16, "orbit": None},
+        "spikes":[], "wind_zones":[],
+        "orbs":[(120,470),(380,330),(680,190)],
+        "goal":(700,188), "start":(40,520),
+    },
+
+    # W1-8 ── Blown Away ─────────────────────────────────
+    {
+        "name": "Blown Away", "world": 1, "number": 8, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(50,460,100,16), _R(200,370,90,16), _R(390,290,90,16),
+            _R(560,370,90,16), _R(660,200,120,16),
         ],
-        "lasers": [
-            {"p1": (500, 380), "p2": (620, 380), "on_time": 45, "off_time": 30},
-            {"p1": (280, 160), "p2": (400, 160), "on_time": 40, "off_time": 30},
-            {"p1": (120, 90),  "p2": (200, 90),  "on_time": 50, "off_time": 25},
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(390,540),"radius":20,"orbit":None}],
+        "lasers":[], "crushers":[],
+        "spikes":[{"rect":_R(350,554,100,14),"dir":"up"}],
+        "wind_zones":[
+            {"rect":_R(160,80,200,420),"force":(2.8,0.0)},
+            {"rect":_R(450,80,200,420),"force":(-2.8,0.0)},
         ],
-        "crushers": [
-            {"rect": pygame.Rect(450, 220, 70, 20), "travel": 65, "period": 85},
-            {"rect": pygame.Rect(620, 300, 70, 20), "travel": 75, "period": 90},
+        "orbs":[(200,340),(560,340),(680,170)],
+        "goal":(700,168), "start":(40,520),
+    },
+
+    # W1-9 ── Squeeze ────────────────────────────────────
+    {
+        "name": "Squeeze", "world": 1, "number": 9, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(50,520,100,16),
+            # Squeeze passage 1: 18px gap at y=450-468
+            _R(180,468,180,16), _R(180,450,180,16),
+            # Open area
+            _R(400,400,80,16),
+            # Squeeze passage 2: 18px gap at y=340-358
+            _R(500,358,180,16), _R(500,340,180,16),
+            # Final platforms
+            _R(360,260,120,16), _R(200,180,160,16),
         ],
-        "spikes": [
-            {"rect": pygame.Rect(250, 414, 80, 14), "dir": "down"},
-            {"rect": pygame.Rect(550, 554, 60, 14), "dir": "up"},
-            {"rect": pygame.Rect(505, 366, 80, 14), "dir": "up"},
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(300,540),"radius":16,"orbit":None},{"pos":(600,430),"radius":16,"orbit":None}],
+        "lasers":[], "crushers":[],
+        "spikes":[{"rect":_R(360,246,120,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(270,440),(580,330),(240,150)],
+        "goal":(250,148), "start":(40,520),
+    },
+
+    # W1-10 ── The Gauntlet ──────────────────────────────
+    {
+        "name": "The Gauntlet", "world": 1, "number": 10, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(60,490,90,16), _R(200,430,80,16), _R(330,360,80,16),
+            _R(480,430,80,16), _R(610,360,80,16),
+            _R(500,260,100,16), _R(280,180,100,16), _R(550,110,120,16),
         ],
-        "wind_zones": [
-            {"rect": pygame.Rect(0,   200, 200, 300), "force": (0.0, -0.7)},
-            {"rect": pygame.Rect(600, 100, 180, 280), "force": (-0.9, 0.0)},
+        "slime_walls":[_R(196,180,16,200)],
+        "boost_pads":[{"rect":_R(60,474,60,12),"power":14.0}],
+        "moving_platforms":[
+            {"rect":_R(360,500,80,14),"waypoints":[(360,500),(480,500)],"speed":2.5},
+            {"rect":_R(150,280,80,14),"waypoints":[(150,280),(300,280)],"speed":2.0},
         ],
-        "goal": (160, 58),
-        "start": (40, 520),
+        "acid_pools":[_R(310,542,180,26)],
+        "moving_spikes":[],
+        "saws":[
+            {"pos":(250,420),"radius":18,"orbit":None},
+            {"pos":(550,540),"radius":18,"orbit":None},
+            {"pos":(590,350),"radius":16,"orbit":None},
+            {"pos":(430,280),"radius":16,"orbit":{"cx":430,"cy":280,"r":60,"speed":0.045}},
+        ],
+        "lasers":[
+            {"p1":(330,360),"p2":(460,360),"on_time":55,"off_time":50},
+            {"p1":(500,260),"p2":(400,260),"on_time":60,"off_time":45},
+        ],
+        "crushers":[{"rect":_R(540,20,100,26),"travel":80,"period":140}],
+        "spikes":[{"rect":_R(280,166,100,14),"dir":"down"}],
+        "wind_zones":[{"rect":_R(600,100,170,250),"force":(-1.5,0.0)}],
+        "orbs":[(200,400),(510,230),(570,80)],
+        "goal":(610,78), "start":(40,520),
+    },
+
+    # W1-11 ── Speed Run ─────────────────────────────────
+    {
+        "name": "Speed Run", "world": 1, "number": 11, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(80,500,80,16), _R(200,450,60,16), _R(300,400,60,16),
+            _R(400,350,60,16), _R(500,300,60,16), _R(600,250,60,16),
+            _R(660,180,100,16), _R(450,180,100,16), _R(240,180,100,16),
+            _R(100,180,100,16),
+        ],
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[
+            {"pos":(160,490),"radius":16,"orbit":None},
+            {"pos":(340,390),"radius":16,"orbit":None},
+            {"pos":(540,290),"radius":16,"orbit":None},
+            {"pos":(680,170),"radius":16,"orbit":None},
+        ],
+        "lasers":[
+            {"p1":(200,450),"p2":(296,450),"on_time":40,"off_time":40},
+            {"p1":(400,350),"p2":(496,350),"on_time":35,"off_time":45},
+        ],
+        "crushers":[], "spikes":[{"rect":_R(450,166,100,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(300,370),(600,220),(100,150)],
+        "goal":(150,148), "start":(40,520),
+    },
+
+    # W1-12 ── KING SLIME (Boss) ─────────────────────────
+    {
+        "name": "KING SLIME", "world": 1, "number": 12, "dark": False,
+        "platforms": [
+            _R(0,568,180,32), _R(310,568,180,32), _R(620,568,180,32),
+            _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(80,360,100,16), _R(340,300,120,16), _R(600,360,100,16),
+            _R(310,150,180,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(180,500,80,14),"waypoints":[(180,500),(310,500)],"speed":3.0},
+            {"rect":_R(500,500,80,14),"waypoints":[(500,500),(620,500)],"speed":3.0},
+        ],
+        "acid_pools":[_R(180,542,130,26), _R(500,542,120,26)],
+        "moving_spikes":[],
+        "saws":[
+            {"pos":(400,300),"radius":32,"orbit":{"cx":400,"cy":300,"r":175,"speed":0.022}},
+            {"pos":(400,300),"radius":20,"orbit":{"cx":400,"cy":300,"r":95,"speed":-0.042}},
+            {"pos":(400,300),"radius":18,"orbit":{"cx":400,"cy":300,"r":135,"speed":0.058}},
+        ],
+        "lasers":[
+            {"p1":(16,360),"p2":(200,360),"on_time":50,"off_time":50},
+            {"p1":(600,360),"p2":(784,360),"on_time":50,"off_time":50},
+        ],
+        "crushers":[], "spikes":[{"rect":_R(310,136,180,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(80,330),(340,270),(700,330)],
+        "goal":(400,118), "start":(40,520),
+    },
+
+    # ════════════════════════════════════════════════════
+    # WORLD 2 — THE FACTORY
+    # ════════════════════════════════════════════════════
+
+    # W2-1 ── Assembly Line ──────────────────────────────
+    {
+        "name": "Assembly Line", "world": 2, "number": 1, "dark": False,
+        "platforms": [
+            _R(0,568,120,32), _R(680,568,120,32),
+            _R(0,0,16,600), _R(784,0,16,600),
+            _R(630,440,150,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(120,510,95,14),"waypoints":[(120,510),(280,510)],"speed":2.8},
+            {"rect":_R(300,480,95,14),"waypoints":[(300,460),(300,520)],"speed":2.2},
+            {"rect":_R(420,510,95,14),"waypoints":[(420,510),(580,510)],"speed":3.2},
+            {"rect":_R(190,390,85,14),"waypoints":[(190,390),(400,390)],"speed":2.5},
+            {"rect":_R(450,320,85,14),"waypoints":[(450,320),(640,320)],"speed":2.0},
+        ],
+        "acid_pools":[_R(120,542,560,26)], "moving_spikes":[],
+        "saws":[
+            {"pos":(280,480),"radius":18,"orbit":None},
+            {"pos":(500,450),"radius":18,"orbit":None},
+        ],
+        "lasers":[], "crushers":[],
+        "spikes":[{"rect":_R(630,426,150,14),"dir":"up"}],
+        "wind_zones":[],
+        "orbs":[(340,460),(500,360),(640,290)],
+        "goal":(700,530), "start":(40,520),
+    },
+
+    # W2-2 ── Spike Protocol ─────────────────────────────
+    {
+        "name": "Spike Protocol", "world": 2, "number": 2, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(80,490,120,16), _R(250,420,120,16), _R(430,350,120,16),
+            _R(600,280,120,16), _R(400,190,160,16), _R(180,140,140,16),
+        ],
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[],
+        "moving_spikes":[
+            {"rect":_R(80,476,30,14),"path":[(80,476),(170,476)],"speed":1.8,"dir":"up"},
+            {"rect":_R(250,406,30,14),"path":[(250,406),(340,406)],"speed":2.0,"dir":"up"},
+            {"rect":_R(430,336,30,14),"path":[(430,336),(520,336)],"speed":2.2,"dir":"up"},
+            {"rect":_R(600,266,30,14),"path":[(600,266),(690,266)],"speed":1.5,"dir":"up"},
+        ],
+        "saws":[{"pos":(390,450),"radius":18,"orbit":None},{"pos":(570,450),"radius":16,"orbit":None}],
+        "lasers":[], "crushers":[],
+        "spikes":[{"rect":_R(400,176,160,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(150,460),(480,320),(250,110)],
+        "goal":(250,108), "start":(40,520),
+    },
+
+    # W2-3 ── Toxic Vats ─────────────────────────────────
+    {
+        "name": "Toxic Vats", "world": 2, "number": 3, "dark": False,
+        "platforms": [
+            _R(0,568,100,32), _R(700,568,100,32),
+            _R(0,0,16,600), _R(784,0,16,600),
+            _R(300,480,80,16), _R(500,430,80,16),
+            _R(150,360,80,16), _R(400,300,80,16), _R(620,250,120,16),
+            _R(350,160,160,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(100,510,80,14),"waypoints":[(100,510),(290,510)],"speed":2.5},
+            {"rect":_R(390,510,80,14),"waypoints":[(390,490),(600,490)],"speed":2.8},
+            {"rect":_R(600,510,80,14),"waypoints":[(600,510),(700,510)],"speed":2.0},
+        ],
+        "acid_pools":[
+            _R(100,542,200,26), _R(380,542,130,26), _R(590,542,110,26),
+        ],
+        "moving_spikes":[],
+        "saws":[
+            {"pos":(300,460),"radius":18,"orbit":None},
+            {"pos":(500,410),"radius":18,"orbit":None},
+            {"pos":(450,280),"radius":16,"orbit":{"cx":450,"cy":280,"r":60,"speed":0.04}},
+        ],
+        "lasers":[{"p1":(150,360),"p2":(390,360),"on_time":65,"off_time":55}],
+        "crushers":[], "spikes":[], "wind_zones":[],
+        "orbs":[(250,450),(430,270),(400,130)],
+        "goal":(420,128), "start":(40,520),
+    },
+
+    # W2-4 ── The Dash ───────────────────────────────────
+    {
+        "name": "The Dash", "world": 2, "number": 4, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(60,490,160,16),
+            # Gap too wide to jump: 240px. Dash required.
+            _R(380,490,160,16),
+            _R(600,490,160,16),
+            _R(60,380,100,16), _R(700,380,80,16),
+            _R(300,280,160,16), _R(500,200,160,16),
+            # Secret dash alcove
+            _R(660,100,120,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[],
+        "acid_pools":[_R(220,542,160,26)],  # acid in the big gap
+        "moving_spikes":[],
+        "saws":[{"pos":(380,555),"radius":16,"orbit":None},{"pos":(560,555),"radius":16,"orbit":None}],
+        "lasers":[{"p1":(300,280),"p2":(460,280),"on_time":50,"off_time":60}],
+        "crushers":[{"rect":_R(460,20,100,26),"travel":350,"period":200}],
+        "spikes":[], "wind_zones":[],
+        "orbs":[(430,460),(350,250),(700,70)],
+        "goal":(550,168), "start":(40,520),
+    },
+
+    # W2-5 ── Piston Alley ───────────────────────────────
+    {
+        "name": "Piston Alley", "world": 2, "number": 5, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(60,500,90,16), _R(700,500,90,16),
+            _R(200,420,80,16), _R(400,350,80,16), _R(580,420,80,16),
+            _R(300,230,160,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(180,500,80,14),"waypoints":[(180,500),(370,500)],"speed":3.0},
+        ],
+        "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(400,440),"radius":18,"orbit":None}],
+        "lasers":[],
+        "crushers":[
+            {"rect":_R(100,20,80,28),"travel":450,"period":160},
+            {"rect":_R(230,20,80,28),"travel":400,"period":200},
+            {"rect":_R(360,20,80,28),"travel":350,"period":140},
+            {"rect":_R(490,20,80,28),"travel":400,"period":180},
+            {"rect":_R(620,20,80,28),"travel":450,"period":220},
+        ],
+        "spikes":[], "wind_zones":[],
+        "orbs":[(200,390),(580,390),(380,200)],
+        "goal":(380,198), "start":(40,520),
+    },
+
+    # W2-6 ── Laser Matrix ───────────────────────────────
+    {
+        "name": "Laser Matrix", "world": 2, "number": 6, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(60,490,100,16), _R(220,410,80,16), _R(380,330,80,16),
+            _R(540,410,80,16), _R(680,490,100,16),
+            _R(300,200,200,16),
+        ],
+        "slime_walls":[], "boost_pads":[], "moving_platforms":[], "acid_pools":[], "moving_spikes":[],
+        "saws":[{"pos":(390,540),"radius":20,"orbit":None}],
+        "lasers":[
+            {"p1":(16,440),"p2":(400,440),"on_time":50,"off_time":60},
+            {"p1":(400,440),"p2":(784,440),"on_time":50,"off_time":60},
+            {"p1":(220,350),"p2":(450,350),"on_time":45,"off_time":65},
+            {"p1":(350,250),"p2":(600,250),"on_time":55,"off_time":50},
+            {"p1":(16,300),"p2":(300,300),"on_time":60,"off_time":45},
+        ],
+        "crushers":[],
+        "spikes":[{"rect":_R(300,186,200,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(100,460),(680,460),(400,170)],
+        "goal":(400,168), "start":(40,520),
+    },
+
+    # W2-7 ── Turbine ────────────────────────────────────
+    {
+        "name": "Turbine", "world": 2, "number": 7, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(60,500,120,16), _R(620,500,120,16),
+            _R(60,380,100,16), _R(620,380,100,16),
+            _R(60,240,100,16), _R(620,240,100,16),
+            _R(300,130,200,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(200,520,80,14),"waypoints":[(200,520),(580,520)],"speed":3.0},
+            {"rect":_R(200,400,80,14),"waypoints":[(200,400),(580,400)],"speed":2.5},
+            {"rect":_R(200,260,80,14),"waypoints":[(200,260),(580,260)],"speed":2.0},
+        ],
+        "acid_pools":[], "moving_spikes":[],
+        "saws":[
+            {"pos":(400,540),"radius":18,"orbit":None},
+            {"pos":(400,400),"radius":16,"orbit":None},
+        ],
+        "lasers":[{"p1":(160,240),"p2":(620,240),"on_time":55,"off_time":55}],
+        "crushers":[],
+        "spikes":[{"rect":_R(300,116,200,14),"dir":"down"}],
+        "wind_zones":[
+            {"rect":_R(200,80,400,430),"force":(0.0,-1.8)},
+        ],
+        "orbs":[(60,350),(620,350),(390,100)],
+        "goal":(400,98), "start":(40,520),
+    },
+
+    # W2-8 ── Acid Rising ────────────────────────────────
+    {
+        "name": "Acid Rising", "world": 2, "number": 8, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600),
+            _R(60,500,80,16), _R(200,460,60,16), _R(310,510,60,16),
+            _R(420,460,60,16), _R(530,510,60,16), _R(640,460,80,16),
+            _R(200,370,80,16), _R(430,330,80,16), _R(620,290,100,16),
+            # Squeeze
+            _R(100,230,180,16), _R(100,212,180,16),
+            _R(350,160,160,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(290,490,80,14),"waypoints":[(290,490),(530,490)],"speed":2.0},
+        ],
+        "acid_pools":[
+            _R(140,542,80,26), _R(370,542,80,26), _R(600,542,80,26),
+        ],
+        "moving_spikes":[
+            {"rect":_R(200,356,30,14),"path":[(200,356),(260,356)],"speed":1.5,"dir":"up"},
+            {"rect":_R(430,316,30,14),"path":[(430,316),(500,316)],"speed":1.8,"dir":"up"},
+        ],
+        "saws":[
+            {"pos":(300,420),"radius":18,"orbit":{"cx":300,"cy":420,"r":70,"speed":0.04}},
+            {"pos":(550,350),"radius":16,"orbit":{"cx":550,"cy":350,"r":55,"speed":-0.05}},
+        ],
+        "lasers":[{"p1":(100,230),"p2":(100,212),"on_time":1,"off_time":1}],  # decoration
+        "crushers":[], "spikes":[], "wind_zones":[],
+        "orbs":[(640,430),(350,130),(200,180)],
+        "goal":(430,128), "start":(40,520),
+    },
+
+    # W2-9 ── The Deep Vat ───────────────────────────────
+    {
+        "name": "The Deep Vat", "world": 2, "number": 9, "dark": False,
+        "platforms": [
+            _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            # Bottom zone
+            _R(60,540,200,28), _R(540,540,200,28),
+            # Mid zone
+            _R(100,420,100,16), _R(350,390,100,16), _R(600,420,100,16),
+            _R(200,310,80,16), _R(450,280,80,16),
+            # Slime climb zone entry
+            _R(60,200,100,16), _R(620,200,100,16),
+            # Top zone
+            _R(300,100,200,16),
+        ],
+        "slime_walls":[_R(196,100,16,250), _R(596,100,16,250)],
+        "boost_pads":[{"rect":_R(60,524,80,14),"power":16.0}],
+        "moving_platforms":[
+            {"rect":_R(300,490,80,14),"waypoints":[(300,490),(530,490)],"speed":2.5},
+            {"rect":_R(200,340,80,14),"waypoints":[(200,340),(400,340)],"speed":2.0},
+        ],
+        "acid_pools":[_R(260,555,280,13)],
+        "moving_spikes":[
+            {"rect":_R(100,406,30,14),"path":[(100,406),(180,406)],"speed":1.5,"dir":"up"},
+        ],
+        "saws":[
+            {"pos":(400,430),"radius":18,"orbit":{"cx":400,"cy":430,"r":80,"speed":0.035}},
+            {"pos":(350,290),"radius":16,"orbit":None},
+        ],
+        "lasers":[
+            {"p1":(200,310),"p2":(450,310),"on_time":55,"off_time":55},
+            {"p1":(60,200),"p2":(200,200),"on_time":60,"off_time":50},
+        ],
+        "crushers":[
+            {"rect":_R(310,20,180,26),"travel":70,"period":150},
+        ],
+        "spikes":[{"rect":_R(300,86,200,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(540,390),(450,250),(400,70)],
+        "goal":(400,68), "start":(300,500),
+    },
+
+    # W2-10 ── Final Assembly ────────────────────────────
+    {
+        "name": "Final Assembly", "world": 2, "number": 10, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(60,500,80,16), _R(180,450,70,16), _R(290,500,70,16),
+            _R(400,430,70,16), _R(510,500,70,16), _R(620,440,80,16),
+            _R(200,340,80,16), _R(380,280,80,16), _R(560,220,80,16),
+            _R(700,160,80,16), _R(400,100,200,16),
+        ],
+        "slime_walls":[_R(396,100,16,180)],
+        "boost_pads":[{"rect":_R(60,484,60,12),"power":13.0}],
+        "moving_platforms":[
+            {"rect":_R(160,480,70,14),"waypoints":[(160,480),(400,480)],"speed":2.8},
+            {"rect":_R(490,380,70,14),"waypoints":[(490,360),(490,430)],"speed":2.2},
+        ],
+        "acid_pools":[_R(290,542,220,26)],
+        "moving_spikes":[
+            {"rect":_R(200,326,30,14),"path":[(200,326),(260,326)],"speed":2.0,"dir":"up"},
+            {"rect":_R(560,206,30,14),"path":[(560,206),(620,206)],"speed":2.2,"dir":"up"},
+        ],
+        "saws":[
+            {"pos":(320,460),"radius":18,"orbit":None},
+            {"pos":(550,480),"radius":16,"orbit":None},
+            {"pos":(390,290),"radius":18,"orbit":{"cx":390,"cy":290,"r":65,"speed":0.042}},
+            {"pos":(680,150),"radius":16,"orbit":None},
+        ],
+        "lasers":[
+            {"p1":(200,340),"p2":(370,340),"on_time":50,"off_time":50},
+            {"p1":(560,220),"p2":(700,220),"on_time":55,"off_time":45},
+            {"p1":(400,100),"p2":(600,100),"on_time":60,"off_time":40},
+        ],
+        "crushers":[
+            {"rect":_R(500,20,80,26),"travel":130,"period":140},
+        ],
+        "spikes":[{"rect":_R(400,86,200,14),"dir":"down"}],
+        "wind_zones":[{"rect":_R(600,100,170,280),"force":(-1.8,0.0)}],
+        "orbs":[(380,250),(680,130),(400,70)],
+        "goal":(500,68), "start":(40,520),
+    },
+
+    # W2-11 ── Speed Factory ─────────────────────────────
+    {
+        "name": "Speed Factory", "world": 2, "number": 11, "dark": False,
+        "platforms": [
+            _R(0,568,800,32), _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(60,500,70,16), _R(170,460,60,16), _R(270,500,60,16),
+            _R(370,440,60,16), _R(470,500,60,16), _R(570,440,60,16),
+            _R(670,480,110,16),
+            _R(100,370,80,16), _R(280,300,80,16), _R(460,230,80,16),
+            _R(620,160,140,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(130,500,70,14),"waypoints":[(130,500),(250,500)],"speed":3.5},
+            {"rect":_R(430,500,70,14),"waypoints":[(430,500),(560,500)],"speed":4.0},
+        ],
+        "acid_pools":[_R(240,542,100,26), _R(540,542,80,26)],
+        "moving_spikes":[
+            {"rect":_R(100,356,30,14),"path":[(100,356),(160,356)],"speed":2.5,"dir":"up"},
+            {"rect":_R(280,286,30,14),"path":[(280,286),(340,286)],"speed":2.8,"dir":"up"},
+            {"rect":_R(460,216,30,14),"path":[(460,216),(520,216)],"speed":3.0,"dir":"up"},
+        ],
+        "saws":[
+            {"pos":(300,490),"radius":16,"orbit":None},
+            {"pos":(540,490),"radius":16,"orbit":None},
+            {"pos":(400,380),"radius":16,"orbit":None},
+            {"pos":(570,310),"radius":14,"orbit":None},
+        ],
+        "lasers":[
+            {"p1":(170,460),"p2":(260,460),"on_time":30,"off_time":35},
+            {"p1":(370,440),"p2":(460,440),"on_time":28,"off_time":38},
+            {"p1":(100,370),"p2":(270,370),"on_time":35,"off_time":30},
+        ],
+        "crushers":[],
+        "spikes":[{"rect":_R(620,146,140,14),"dir":"down"}],
+        "wind_zones":[],
+        "orbs":[(370,410),(460,200),(680,130)],
+        "goal":(690,128), "start":(40,520),
+    },
+
+    # W2-12 ── THE OVERSEER (Boss) ───────────────────────
+    {
+        "name": "THE OVERSEER", "world": 2, "number": 12, "dark": False,
+        "platforms": [
+            _R(0,0,16,600), _R(784,0,16,600), _R(0,0,800,16),
+            _R(200,568,100,32), _R(500,568,100,32),
+            _R(100,420,100,16), _R(600,420,100,16),
+            _R(280,280,80,16), _R(440,280,80,16),
+            _R(310,100,180,16),
+        ],
+        "slime_walls":[], "boost_pads":[],
+        "moving_platforms":[
+            {"rect":_R(16,520,180,14),"waypoints":[(16,520),(200,520)],"speed":3.5},
+            {"rect":_R(600,520,180,14),"waypoints":[(600,520),(770,520)],"speed":3.5},
+        ],
+        "acid_pools":[
+            _R(16,542,184,26), _R(300,542,200,26), _R(600,542,184,26),
+        ],
+        "moving_spikes":[
+            {"rect":_R(100,406,30,14),"path":[(100,406),(180,406)],"speed":2.5,"dir":"up"},
+            {"rect":_R(600,406,30,14),"path":[(600,406),(680,406)],"speed":2.5,"dir":"up"},
+        ],
+        "saws":[
+            {"pos":(400,300),"radius":28,"orbit":{"cx":400,"cy":300,"r":170,"speed":0.025}},
+            {"pos":(400,300),"radius":18,"orbit":{"cx":400,"cy":300,"r":90,"speed":-0.044}},
+            {"pos":(400,300),"radius":16,"orbit":{"cx":400,"cy":300,"r":130,"speed":0.060}},
+        ],
+        "lasers":[
+            {"p1":(16,280),"p2":(300,280),"on_time":45,"off_time":45},
+            {"p1":(500,280),"p2":(784,280),"on_time":45,"off_time":45},
+            {"p1":(100,420),"p2":(600,420),"on_time":60,"off_time":40},
+            {"p1":(280,280),"p2":(520,280),"on_time":40,"off_time":55},
+        ],
+        "crushers":[
+            {"rect":_R(60,20,130,30),"travel":380,"period":280},
+            {"rect":_R(335,20,130,30),"travel":380,"period":280},
+            {"rect":_R(610,20,130,30),"travel":380,"period":280},
+        ],
+        "spikes":[
+            {"rect":_R(310,86,180,14),"dir":"down"},
+            {"rect":_R(16,554,184,14),"dir":"up"},
+            {"rect":_R(600,554,184,14),"dir":"up"},
+        ],
+        "wind_zones":[],
+        "orbs":[(100,390),(600,390),(400,70)],
+        "goal":(400,68), "start":(300,530),
     },
 ]
+
+# World indices: W1 = LEVELS[0:12], W2 = LEVELS[12:24]
+WORLD_LEVELS = {1: LEVELS[0:12], 2: LEVELS[12:24]}
 
 
 # ── Particles ──────────────────────────────────────────────────────────────
@@ -811,6 +1217,15 @@ class Player:
         # Platform carry
         self.carry_dx = 0
         self.carry_dy = 0
+        # Slime dash
+        self.dash_available  = True
+        self.dash_cooldown   = 0
+        self.dashing         = False
+        self.dash_timer      = 0
+        self.dash_dir        = 1
+        self.last_tap_dir    = 0
+        self.last_tap_time   = 0
+        self.dash_trail: list[tuple] = []   # (x, y, alpha)
 
     @property
     def rect(self):
@@ -894,6 +1309,35 @@ class Player:
         # Variable jump: cut on early release
         if not jump and self.vy < -4:
             self.vy *= 0.75
+
+        # Slime dash: double-tap detection
+        now = pygame.time.get_ticks()
+        tap_dir = 1 if right and not left else (-1 if left and not right else 0)
+        if tap_dir != 0:
+            # Only on new key-press events we detect double tap via timing
+            pass
+        # Dash cooldown
+        if self.dash_cooldown > 0:
+            self.dash_cooldown -= 1
+        # Dash active
+        if self.dashing:
+            self.dash_timer -= 1
+            self.vx = self.dash_dir * 16
+            self.dash_trail.append((self.x, self.y, 180))
+            if self.dash_timer <= 0:
+                self.dashing = False
+        # Trim trail
+        self.dash_trail = [(x, y, max(0, a - 30)) for x, y, a in self.dash_trail if a > 0]
+
+    def trigger_dash(self, direction: int):
+        """Called on double-tap. direction: -1 or 1."""
+        if self.dash_available and self.dash_cooldown == 0 and not self.dashing:
+            self.dashing       = True
+            self.dash_timer    = 8
+            self.dash_dir      = direction
+            self.dash_available = False
+            self.dash_cooldown  = 25
+            self.sx = 0.6; self.sy = 1.3
 
     def update(self, platforms, slime_walls, moving_platforms):
         if self.dead or self.won:
@@ -998,6 +1442,10 @@ class Player:
         if self.carry_dx != 0:
             self.x += self.carry_dx
 
+        # Reset dash on land or wall contact
+        if self.on_ground or self.on_wall != 0:
+            self.dash_available = True
+
         # Land detection: was airborne, now on ground
         if self.on_ground and not self.prev_on_ground and self.prev_vy > 3:
             # Landing squash
@@ -1024,6 +1472,11 @@ class Player:
     def draw(self, surf):
         if self.dead:
             return
+        # Dash trail afterimages
+        for tx, ty, ta in self.dash_trail:
+            s = pygame.Surface((PLAYER_W, PLAYER_H), pygame.SRCALPHA)
+            pygame.draw.rect(s, (60, 220, 60, ta), (0, 0, PLAYER_W, PLAYER_H), border_radius=4)
+            surf.blit(s, (int(tx), int(ty)))
         r = self.rect
         cx = r.centerx
         cy = r.centery
@@ -1087,6 +1540,125 @@ class Player:
             alpha = int(40 * (i / max(1, len(frames)//2)))
             r = pygame.Rect(cx - w//2, cy - h//2, w, h)
             pygame.draw.rect(surf, (60, 200, 60, alpha), r, border_radius=4)
+
+
+# ── New Hazard Classes ─────────────────────────────────────────────────────
+class AcidPool:
+    def __init__(self, rect):
+        self.rect  = rect
+        self.anim  = random.uniform(0, math.pi * 2)
+        self.bubbles: list[dict] = []
+
+    def update(self):
+        self.anim += 0.04
+        if random.random() < 0.18:
+            bx = random.randint(self.rect.left + 4, self.rect.right - 4)
+            self.bubbles.append({"x": bx, "y": float(self.rect.top), "vy": -random.uniform(0.5, 1.5), "r": random.randint(2, 5), "life": random.randint(20, 50)})
+        self.bubbles = [b for b in self.bubbles if b["life"] > 0]
+        for b in self.bubbles:
+            b["y"] += b["vy"]
+            b["life"] -= 1
+
+    def draw(self, surf):
+        s = pygame.Surface((self.rect.width, self.rect.height), pygame.SRCALPHA)
+        s.fill((40, 220, 40, 160))
+        surf.blit(s, (self.rect.topleft))
+        # Animated surface shimmer
+        shimmer_y = self.rect.top + int(math.sin(self.anim * 2) * 2)
+        pygame.draw.line(surf, (120, 255, 80), (self.rect.left, shimmer_y), (self.rect.right, shimmer_y), 2)
+        for b in self.bubbles:
+            pygame.draw.circle(surf, (80, 255, 80), (int(b["x"]), int(b["y"])), b["r"], 1)
+
+    def collides(self, rect):
+        return self.rect.colliderect(rect)
+
+
+class MovingSpike:
+    def __init__(self, data):
+        self.rect    = data["rect"].copy()
+        self.path    = list(data["path"])
+        self.speed   = data["speed"]
+        self.dir     = data["dir"]
+        self.idx     = 0
+        self._compute_dir()
+
+    def _compute_dir(self):
+        nxt = self.path[(self.idx + 1) % len(self.path)]
+        dx  = nxt[0] - self.rect.x
+        dy  = nxt[1] - self.rect.y
+        dist = math.hypot(dx, dy) or 1
+        self.mvx = dx / dist * self.speed
+        self.mvy = dy / dist * self.speed
+
+    def update(self):
+        self.rect.x += int(self.mvx)
+        self.rect.y += int(self.mvy)
+        nxt = self.path[(self.idx + 1) % len(self.path)]
+        if abs(self.rect.x - nxt[0]) < self.speed + 1 and abs(self.rect.y - nxt[1]) < self.speed + 1:
+            self.rect.x = nxt[0]; self.rect.y = nxt[1]
+            self.idx = (self.idx + 1) % len(self.path)
+            self._compute_dir()
+
+    def draw(self, surf):
+        r = self.rect
+        n = max(1, r.width // 10) if self.dir in ("up","down") else max(1, r.height // 10)
+        w = (r.width // n) if self.dir in ("up","down") else (r.height // n)
+        pygame.draw.rect(surf, DARK_GRAY, r)
+        for i in range(n):
+            if self.dir == "up":
+                bx = r.x + i * w
+                pts = [(bx, r.bottom), (bx + w//2, r.top), (bx + w, r.bottom)]
+            elif self.dir == "down":
+                bx = r.x + i * w
+                pts = [(bx, r.top), (bx + w//2, r.bottom), (bx + w, r.top)]
+            elif self.dir == "left":
+                by = r.y + i * w
+                pts = [(r.right, by), (r.left, by + w//2), (r.right, by + w)]
+            else:
+                by = r.y + i * w
+                pts = [(r.left, by), (r.right, by + w//2), (r.left, by + w)]
+            pygame.draw.polygon(surf, SPIKE_COL, pts)
+
+    def collides(self, rect):
+        return self.rect.colliderect(rect)
+
+
+class SlimeOrb:
+    def __init__(self, x, y):
+        self.x       = float(x)
+        self.y       = float(y)
+        self.anim    = random.uniform(0, math.pi * 2)
+        self.collected = False
+        self.rect    = pygame.Rect(int(x) - 8, int(y) - 8, 16, 16)
+        self.burst: list[SlimeParticle] = []
+
+    def update(self):
+        self.anim += 0.07
+        self.burst = [p for p in self.burst if p.life > 0]
+        for p in self.burst:
+            p.update()
+
+    def collect(self):
+        if not self.collected:
+            self.collected = True
+            for _ in range(12):
+                self.burst.append(SlimeParticle(self.x, self.y))
+
+    def draw(self, surf):
+        for p in self.burst:
+            p.draw(surf)
+        if self.collected:
+            return
+        bob = math.sin(self.anim) * 3
+        cx, cy = int(self.x), int(self.y + bob)
+        glow_r = 14 + int(math.sin(self.anim * 2) * 2)
+        pygame.draw.circle(surf, (20, 100, 20), (cx, cy), glow_r, 2)
+        pygame.draw.circle(surf, LIME, (cx, cy), 8)
+        pygame.draw.circle(surf, WHITE, (cx - 3, cy - 3), 3)
+        self.rect = pygame.Rect(cx - 8, cy - 8, 16, 16)
+
+    def collides(self, rect):
+        return not self.collected and self.rect.colliderect(rect)
 
 
 # ── Goal (Slime Queen) ─────────────────────────────────────────────────────
@@ -1223,19 +1795,25 @@ class GameLevel:
 
     def _build(self):
         lvl = self.lvl
-        self.platforms  = lvl["platforms"]
-        self.slime_walls= lvl["slime_walls"]
-        self.saws       = [Saw(s) for s in lvl["saws"]]
-        self.lasers     = [Laser(l) for l in lvl["lasers"]]
-        self.crushers   = [Crusher(c) for c in lvl["crushers"]]
-        self.spikes     = [Spike(s) for s in lvl["spikes"]]
-        self.wind_zones = [WindZone(w) for w in lvl["wind_zones"]]
-        self.boost_pads = [BoostPad(b) for b in lvl["boost_pads"]]
+        self.platforms    = lvl["platforms"]
+        self.slime_walls  = lvl["slime_walls"]
+        self.saws         = [Saw(s) for s in lvl["saws"]]
+        self.lasers       = [Laser(l) for l in lvl["lasers"]]
+        self.crushers     = [Crusher(c) for c in lvl["crushers"]]
+        self.spikes       = [Spike(s) for s in lvl["spikes"]]
+        self.wind_zones   = [WindZone(w) for w in lvl["wind_zones"]]
+        self.boost_pads   = [BoostPad(b) for b in lvl["boost_pads"]]
         self.moving_plats = [MovingPlatform(m) for m in lvl["moving_platforms"]]
-        self.goal       = SlimeQueen(*lvl["goal"])
+        self.acid_pools   = [AcidPool(r) for r in lvl.get("acid_pools", [])]
+        self.moving_spikes= [MovingSpike(s) for s in lvl.get("moving_spikes", [])]
+        self.orbs         = [SlimeOrb(x, y) for x, y in lvl.get("orbs", [])]
+        self.goal         = SlimeQueen(*lvl["goal"])
         sx, sy = lvl["start"]
-        self.player     = Player(sx, sy)
-        self.respawn    = (sx, sy)
+        self.player       = Player(sx, sy)
+        self.respawn      = (sx, sy)
+        # Level name intro
+        self.intro_timer  = 120
+        self.level_key    = f"{lvl.get('world',0)}_{lvl.get('number',self.level_index+1)}"
 
     def _spawn(self):
         sx, sy = self.respawn
@@ -1255,17 +1833,16 @@ class GameLevel:
         GHOSTS.finish_run()
 
     def run(self) -> str:
+        """Standalone run (used if called directly)."""
         while True:
             clock.tick(FPS)
             keys = pygame.key.get_pressed()
-
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     return "quit"
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         return "menu"
-
             result = self.update(keys)
             if result:
                 return result
@@ -1303,6 +1880,10 @@ class GameLevel:
         # Update timer
         self.run_ticks = pygame.time.get_ticks() - self.start_ticks
 
+        # Intro countdown (freezes player briefly)
+        if self.intro_timer > 0:
+            self.intro_timer -= 1
+
         # Update moving platforms
         for mp in self.moving_plats:
             mp.update()
@@ -1318,9 +1899,16 @@ class GameLevel:
             wz.update()
         for bp in self.boost_pads:
             bp.update()
+        for ap in self.acid_pools:
+            ap.update()
+        for ms in self.moving_spikes:
+            ms.update()
+        for orb in self.orbs:
+            orb.update()
 
-        # Player
-        self.player.handle_input(keys)
+        # Player (freeze during intro)
+        if self.intro_timer <= 0:
+            self.player.handle_input(keys)
         # Wind apply before physics
         for wz in self.wind_zones:
             wz.apply(self.player)
@@ -1392,9 +1980,22 @@ class GameLevel:
             for spike in self.spikes:
                 if spike.collides(self.player.rect):
                     self.kill_player(); return None
+            # Moving spikes
+            for ms in self.moving_spikes:
+                if ms.collides(self.player.rect):
+                    self.kill_player(); return None
+            # Acid
+            for ap in self.acid_pools:
+                if ap.collides(self.player.rect):
+                    self.kill_player(); return None
             # OOB
             if self.player.rect.top > HEIGHT + 50:
                 self.kill_player(); return None
+
+        # Orb collection
+        for orb in self.orbs:
+            if orb.collides(self.player.rect):
+                orb.collect()
 
         # Goal
         if self.goal.collides(self.player.rect):
@@ -1402,10 +2003,9 @@ class GameLevel:
             self.state = "won"
             self.win_timer = 60
             final_time = self.run_ticks
-            key = str(self.level_index)
-            existing = SAVE.best_times.get(key, None)
+            existing = SAVE.best_times.get(self.level_key, None)
             if existing is None or final_time < existing:
-                SAVE.best_times[key] = final_time
+                SAVE.best_times[self.level_key] = final_time
             SAVE.save()
             GHOSTS.finish_run()
 
@@ -1455,9 +2055,17 @@ class GameLevel:
         for mp in self.moving_plats:
             mp.draw(screen)
 
+        # Acid pools
+        for ap in self.acid_pools:
+            ap.draw(screen)
+
         # Spikes
         for spike in self.spikes:
             spike.draw(screen)
+
+        # Moving spikes
+        for ms in self.moving_spikes:
+            ms.draw(screen)
 
         # Crushers
         for c in self.crushers:
@@ -1473,6 +2081,10 @@ class GameLevel:
 
         # Goal
         self.goal.draw(screen)
+
+        # Orbs
+        for orb in self.orbs:
+            orb.draw(screen)
 
         # Particles
         for p in self.particles:
@@ -1497,11 +2109,33 @@ class GameLevel:
             screen.blit(msg, (WIDTH//2 - msg.get_width()//2, HEIGHT//2 - 30))
 
     def _draw_hud(self):
+        # Level name intro overlay
+        if self.intro_timer > 0:
+            fade = min(255, self.intro_timer * 6) if self.intro_timer < 40 else 255
+            s = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            s.fill((0, 0, 0, min(160, fade)))
+            screen.blit(s, (0, 0))
+            world_n = self.lvl.get("world", 1)
+            lvl_n   = self.lvl.get("number", self.level_index + 1)
+            top_txt = font_med.render(f"World {world_n}", True, (100, 200, 100))
+            bot_txt = font_lg.render(self.lvl["name"], True, LIME)
+            screen.blit(top_txt, (WIDTH//2 - top_txt.get_width()//2, HEIGHT//2 - 60))
+            screen.blit(bot_txt, (WIDTH//2 - bot_txt.get_width()//2, HEIGHT//2 - 20))
+
         # Level name top-left
         lname = font_sm.render(
-            f"{self.lvl['name']}  ({self.level_index+1}/{len(LEVELS)})",
+            f"W{self.lvl.get('world',1)}-{self.lvl.get('number',self.level_index+1)}: {self.lvl['name']}",
             True, (160, 230, 160))
         screen.blit(lname, (10, 8))
+
+        # Orb indicators top-center
+        orb_total = len(self.orbs)
+        if orb_total > 0:
+            ox = WIDTH//2 - (orb_total * 22)//2
+            for i, orb in enumerate(self.orbs):
+                color = LIME if orb.collected else (40, 80, 40)
+                pygame.draw.circle(screen, color, (ox + i * 22, 12), 7)
+                pygame.draw.circle(screen, (80, 200, 80), (ox + i * 22, 12), 7, 2)
 
         # Timer + deaths top-right
         ms   = self.run_ticks
@@ -1643,6 +2277,156 @@ class GameCompleteScreen:
         for line in lines:
             screen.blit(line, (WIDTH//2 - line.get_width()//2, y))
             y += line.get_height() + 12
+
+
+# ── World Select Screen ────────────────────────────────────────────────────
+class WorldSelectScreen:
+    def __init__(self):
+        self.cursor = 0
+        self.anim   = 0.0
+
+    def run(self) -> str:
+        while True:
+            clock.tick(FPS)
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    return "quit"
+                if event.type == pygame.KEYDOWN:
+                    if event.key in (pygame.K_LEFT, pygame.K_a):
+                        self.cursor = max(0, self.cursor - 1)
+                    elif event.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.cursor = min(1, self.cursor + 1)
+                    elif event.key in (pygame.K_RETURN, pygame.K_z, pygame.K_SPACE):
+                        if self.cursor == 0:
+                            return 1
+                        elif SAVE.world2_unlocked:
+                            return 2
+                    elif event.key == pygame.K_ESCAPE:
+                        return "menu"
+            self.anim += 0.04
+            self.draw()
+            pygame.display.flip()
+
+    def draw(self):
+        screen.fill(BG_COL)
+        title = font_lg.render("SELECT WORLD", True, LIME)
+        screen.blit(title, (WIDTH//2 - title.get_width()//2, 40))
+
+        worlds = [
+            {"name": "World 1", "sub": "The Sewers", "color": (40,160,40), "locked": False},
+            {"name": "World 2", "sub": "The Factory", "color": (180,80,20), "locked": not SAVE.world2_unlocked},
+        ]
+        for i, w in enumerate(worlds):
+            x = 120 + i * 380
+            y = 160
+            sel = (i == self.cursor)
+            pulse = int(math.sin(self.anim * 3) * 6) if sel else 0
+            card_color = w["color"] if not w["locked"] else (40,40,40)
+            border_color = LIME if sel else (80,80,80)
+            card = pygame.Rect(x - 10, y - 10 + pulse, 240, 300)
+            pygame.draw.rect(screen, card_color, card, border_radius=12)
+            pygame.draw.rect(screen, border_color, card, 3, border_radius=12)
+
+            wn = font_med.render(w["name"], True, WHITE if not w["locked"] else (60,60,60))
+            ws = font_sm.render(w["sub"], True, (200,200,200) if not w["locked"] else (60,60,60))
+            screen.blit(wn, (card.centerx - wn.get_width()//2, card.y + 20))
+            screen.blit(ws, (card.centerx - ws.get_width()//2, card.y + 58))
+
+            if w["locked"]:
+                lk = font_med.render("LOCKED", True, (120,40,40))
+                screen.blit(lk, (card.centerx - lk.get_width()//2, card.centery - 10))
+                req = font_sm.render("Clear World 1", True, (100,60,60))
+                screen.blit(req, (card.centerx - req.get_width()//2, card.centery + 20))
+            else:
+                wnum = 1 if i == 0 else 2
+                done = sum(1 for j in range(12) if f"{wnum}_{j+1}" in SAVE.best_times)
+                prog = font_sm.render(f"{done}/12 levels", True, (180,255,180))
+                screen.blit(prog, (card.centerx - prog.get_width()//2, card.y + 90))
+
+        hint = font_sm.render("Left/Right: Select  Enter/Z: Confirm  ESC: Back", True, (60,100,60))
+        screen.blit(hint, (WIDTH//2 - hint.get_width()//2, HEIGHT - 28))
+
+
+# ── Level Select Screen ────────────────────────────────────────────────────
+class LevelSelectScreen:
+    def __init__(self, world: int):
+        self.world  = world
+        self.cursor = 0
+        self.anim   = 0.0
+        # Find first uncompleted level
+        for i in range(12):
+            if f"{world}_{i+1}" not in SAVE.best_times:
+                self.cursor = i
+                break
+
+    def run(self) -> int:
+        while True:
+            clock.tick(FPS)
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    return "quit"
+                if event.type == pygame.KEYDOWN:
+                    if event.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.cursor = min(11, self.cursor + 1)
+                    elif event.key in (pygame.K_LEFT, pygame.K_a):
+                        self.cursor = max(0, self.cursor - 1)
+                    elif event.key in (pygame.K_DOWN, pygame.K_s):
+                        self.cursor = min(11, self.cursor + 4)
+                    elif event.key in (pygame.K_UP, pygame.K_w):
+                        self.cursor = max(0, self.cursor - 4)
+                    elif event.key in (pygame.K_RETURN, pygame.K_z, pygame.K_SPACE):
+                        return self.cursor
+                    elif event.key == pygame.K_ESCAPE:
+                        return "back"
+            self.anim += 0.05
+            self.draw()
+            pygame.display.flip()
+
+    def draw(self):
+        screen.fill(BG_COL)
+        wnames = {1: "World 1: The Sewers", 2: "World 2: The Factory"}
+        title = font_lg.render(wnames.get(self.world, ""), True, LIME)
+        screen.blit(title, (WIDTH//2 - title.get_width()//2, 20))
+
+        # 4 columns x 3 rows of level nodes
+        cols, rows = 4, 3
+        nw, nh = 160, 100
+        pad_x  = (WIDTH - cols * nw) // 2
+        pad_y  = 90
+
+        for i in range(12):
+            col = i % cols
+            row = i // cols
+            nx  = pad_x + col * nw + nw//2
+            ny  = pad_y + row * nh + nh//2
+            sel = (i == self.cursor)
+            key = f"{self.world}_{i+1}"
+            done = key in SAVE.best_times
+            g    = SAVE.best_times.get(key)
+
+            pulse = int(math.sin(self.anim * 4) * 4) if sel else 0
+            r = 28 + pulse
+            color = GREEN if done else ((80,80,80))
+            border = GOLD if sel else (LIME if done else (60,60,60))
+            pygame.draw.circle(screen, color, (nx, ny), r)
+            pygame.draw.circle(screen, border, (nx, ny), r, 3)
+
+            num = font_sm.render(str(i+1), True, WHITE)
+            screen.blit(num, (nx - num.get_width()//2, ny - num.get_height()//2))
+
+            if done and g:
+                gr = grade(g)
+                gc = {"S":GOLD,"A":(220,220,80),"B":(100,200,200),"C":(180,180,180),"D":(150,100,100)}.get(gr,WHITE)
+                gs = font_sm.render(gr, True, gc)
+                screen.blit(gs, (nx - gs.get_width()//2, ny + r + 2))
+
+        # Level name preview
+        lvl = WORLD_LEVELS[self.world][self.cursor]
+        nm  = font_med.render(lvl["name"], True, LIME)
+        screen.blit(nm, (WIDTH//2 - nm.get_width()//2, HEIGHT - 60))
+
+        hint = font_sm.render("Arrows: Navigate  Enter/Z: Play  ESC: Back", True, (60,100,60))
+        screen.blit(hint, (WIDTH//2 - hint.get_width()//2, HEIGHT - 28))
 
 
 # ── Settings Screen ────────────────────────────────────────────────────────
@@ -1933,67 +2717,80 @@ class App:
         return "quit"
 
     def _play_game(self) -> str:
-        """Play all levels. Returns 'menu' or 'quit'."""
-        regular_count = 3
-        dark_count    = 3
-        total         = regular_count + (dark_count if SAVE.dark_unlocked else 0)
+        """World select → level select → play. Returns 'menu' or 'quit'."""
+        while True:
+            ws = WorldSelectScreen()
+            world = ws.run()
+            if world == "quit":  return "quit"
+            if world == "menu":  return "menu"
 
-        self.total_deaths = 0
-        self.total_ms     = 0
+            result = self._play_world(world)
+            if result == "quit":  return "quit"
+            if result == "menu":  return "menu"
+            # "world_complete" → loop back to world select
 
-        level_index = 0
-        while level_index < total:
-            # Run the level
-            game = GameLevel(level_index)
-            while True:
-                clock.tick(FPS)
-                keys = pygame.key.get_pressed()
-                for event in pygame.event.get():
-                    if event.type == pygame.QUIT:
-                        return "quit"
-                    if event.type == pygame.KEYDOWN:
-                        if event.key == pygame.K_ESCAPE:
-                            return "menu"
+    def _play_world(self, world: int) -> str:
+        while True:
+            ls = LevelSelectScreen(world)
+            level_local = ls.run()   # 0-11 index within world
+            if level_local == "quit":  return "quit"
+            if level_local == "menu":  return "menu"
+            if level_local == "back":  return "world_complete"
 
-                result = game.update(keys)
-                game.draw()
-                pygame.display.flip()
+            global_idx = (world - 1) * 12 + level_local
+            result = self._run_level(global_idx)
+            if result == "quit":  return "quit"
+            if result == "menu":  return "menu"
+            # "done" → back to level select
 
-                if result == "quit":
+            # Check world 2 unlock
+            if world == 1:
+                w1_done = all(f"1_{i+1}" in SAVE.best_times for i in range(12))
+                if w1_done:
+                    SAVE.world2_unlocked = True
+                    SAVE.save()
+
+    def _run_level(self, global_idx: int) -> str:
+        game = GameLevel(global_idx)
+        while True:
+            clock.tick(FPS)
+            keys = pygame.key.get_pressed()
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
                     return "quit"
-                if result == "menu":
-                    return "menu"
-                if result == "won":
-                    break
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        return "menu"
+                    now = pygame.time.get_ticks()
+                    tap = None
+                    if event.key in (pygame.K_RIGHT, pygame.K_d): tap = 1
+                    elif event.key in (pygame.K_LEFT, pygame.K_a): tap = -1
+                    if tap is not None and not game.player.dead and not game.player.won:
+                        if game.player.last_tap_dir == tap and now - game.player.last_tap_time < 200:
+                            game.player.trigger_dash(tap)
+                            game.player.last_tap_dir = 0
+                        else:
+                            game.player.last_tap_dir  = tap
+                            game.player.last_tap_time = now
 
-            # Level complete
-            elapsed_ms = game.run_ticks
-            deaths     = game.deaths
-            best_ms    = SAVE.best_times.get(str(level_index))
-            self.total_deaths += deaths
-            self.total_ms     += elapsed_ms
+            result = game.update(keys)
+            game.draw()
+            pygame.display.flip()
+            if result == "won":
+                break
 
-            lc = LevelCompleteScreen(level_index, elapsed_ms, deaths, best_ms)
-            lc_result = lc.run()
-            if lc_result == "quit":
-                return "quit"
-            if lc_result == "menu":
-                return "menu"
+        elapsed_ms = game.run_ticks
+        deaths     = game.deaths
+        key        = game.level_key
+        best_ms    = SAVE.best_times.get(key)
+        self.total_deaths += deaths
+        self.total_ms     += elapsed_ms
 
-            # Check dark unlock after finishing level 2 (index 2)
-            if level_index == regular_count - 1 and not SAVE.dark_unlocked:
-                SAVE.dark_unlocked = True
-                SAVE.save()
-                total = regular_count + dark_count  # now include dark levels
-
-            level_index += 1
-
-        # Game complete
-        gc = GameCompleteScreen(self.total_deaths, self.total_ms)
-        gc_result = gc.run()
-        if gc_result == "quit":
-            return "quit"
-        return "menu"
+        lc = LevelCompleteScreen(global_idx, elapsed_ms, deaths, best_ms)
+        lc_result = lc.run()
+        if lc_result == "quit": return "quit"
+        if lc_result == "menu": return "menu"
+        return "done"
 
 
 # ── Entry Point ────────────────────────────────────────────────────────────
